@@ -1,0 +1,118 @@
+
+<div style="display: flex; align-items: center; gap: 12px; margin-bottom: 0.75rem;">
+  <label style="font-size: 14px; color: var(--color-text-secondary); white-space: nowrap;">a =</label>
+  <input type="range" min="0" max="2" step="0.05" value="0.5" id="aSlider" style="flex: 1;" />
+  <span style="font-size: 14px; font-weight: 500; min-width: 36px;" id="aVal">0.50</span>
+</div>
+<div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 0.75rem;">
+  f(x, y) = <strong id="aLabel">0.50</strong>x + <strong id="bLabel">1.50</strong>y
+  <span style="color: var(--color-text-tertiary); margin-left: 8px;">b = 2 − a</span>
+</div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 1rem; font-size: 13px;">
+  <span style="color: #185FA5;">&#9632; surface f(x,y)</span>
+  <span style="color: #D85A30;">&#9632; marginal f<sub>X</sub>(x) = ½a·x + ½b</span>
+  <span style="color: #1D9E75;">&#9632; marginal f<sub>Y</sub>(y) = ½a + b·y</span>
+</div>
+<div id="plot" style="width: 100%; height: 460px;"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<script>
+const N = 40;
+const xs = Array.from({length: N+1}, (_, i) => i / N);
+const ys = Array.from({length: N+1}, (_, i) => i / N);
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const textColor = isDark ? '#b0b0b0' : '#555';
+const gridColor = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)';
+
+function makeTraces(a) {
+  const b = 2 - a;
+
+  const surfZ = ys.map(yj => xs.map(xi => a * xi + b * yj));
+
+  const surface = {
+    type: 'surface', x: xs, y: ys, z: surfZ,
+    colorscale: [[0,'#E6F1FB'],[0.25,'#85B7EB'],[0.5,'#378ADD'],[0.75,'#185FA5'],[1,'#042C53']],
+    cmin: 0, cmax: 4, opacity: 0.85, showscale: false,
+    contours: { z: { show: true, usecolormap: true, project: { z: false } } },
+    hovertemplate: 'x: %{x:.2f}<br>y: %{y:.2f}<br>f(x,y): %{z:.2f}<extra></extra>'
+  };
+
+  const Nm = 60;
+  const margX_x = Array.from({length: Nm+1}, (_, i) => i / Nm);
+  const margX_y = margX_x.map(() => 0);
+  const margX_z = margX_x.map(xi => a / 2 * xi + b / 2);
+
+  const fillX_x = [0, ...margX_x, 1];
+  const fillX_y = fillX_x.map(() => 0);
+  const fillX_z = [0, ...margX_z, 0];
+
+  const margXLine = {
+    type: 'scatter3d', mode: 'lines',
+    x: margX_x, y: margX_y, z: margX_z,
+    line: { color: '#D85A30', width: 5 },
+    name: 'f_X(x)', hovertemplate: 'x: %{x:.2f}<br>f_X(x): %{z:.2f}<extra></extra>'
+  };
+
+  const margXFill = {
+    type: 'mesh3d',
+    x: fillX_x, y: fillX_y, z: fillX_z,
+    i: Array.from({length: Nm}, (_, k) => 0),
+    j: Array.from({length: Nm}, (_, k) => k + 1),
+    k: Array.from({length: Nm}, (_, k) => k + 2),
+    color: '#D85A30', opacity: 0.18,
+    flatshading: true, showscale: false, hoverinfo: 'skip'
+  };
+
+  const margY_y = Array.from({length: Nm+1}, (_, i) => i / Nm);
+  const margY_x = margY_y.map(() => 0);
+  const margY_z = margY_y.map(yi => a / 2 + b * yi);
+
+  const fillY_y = [0, ...margY_y, 1];
+  const fillY_x = fillY_y.map(() => 0);
+  const fillY_z = [0, ...margY_z, 0];
+
+  const margYLine = {
+    type: 'scatter3d', mode: 'lines',
+    x: margY_x, y: margY_y, z: margY_z,
+    line: { color: '#1D9E75', width: 5 },
+    name: 'f_Y(y)', hovertemplate: 'y: %{y:.2f}<br>f_Y(y): %{z:.2f}<extra></extra>'
+  };
+
+  const margYFill = {
+    type: 'mesh3d',
+    x: fillY_x, y: fillY_y, z: fillY_z,
+    i: Array.from({length: Nm}, (_, k) => 0),
+    j: Array.from({length: Nm}, (_, k) => k + 1),
+    k: Array.from({length: Nm}, (_, k) => k + 2),
+    color: '#1D9E75', opacity: 0.18,
+    flatshading: true, showscale: false, hoverinfo: 'skip'
+  };
+
+  return [surface, margXFill, margXLine, margYFill, margYLine];
+}
+
+const layout = {
+  scene: {
+    xaxis: {title: {text: 'x', font: {size: 14, color: textColor}}, range: [0, 1], tickfont: {size: 11, color: textColor}, gridcolor: gridColor, showbackground: false},
+    yaxis: {title: {text: 'y', font: {size: 14, color: textColor}}, range: [0, 1], tickfont: {size: 11, color: textColor}, gridcolor: gridColor, showbackground: false},
+    zaxis: {title: {text: 'density', font: {size: 14, color: textColor}}, range: [0, 4.2], tickfont: {size: 11, color: textColor}, gridcolor: gridColor, showbackground: false},
+    camera: {eye: {x: 1.8, y: -1.5, z: 1.0}},
+    aspectratio: {x: 1, y: 1, z: 0.8}
+  },
+  margin: {l: 0, r: 0, t: 10, b: 10},
+  paper_bgcolor: 'rgba(0,0,0,0)',
+  showlegend: false
+};
+
+Plotly.newPlot('plot', makeTraces(0.5), layout, {responsive: true, displayModeBar: false});
+
+const slider = document.getElementById('aSlider');
+slider.addEventListener('input', () => {
+  const a = parseFloat(slider.value);
+  const b = 2 - a;
+  document.getElementById('aVal').textContent = a.toFixed(2);
+  document.getElementById('aLabel').textContent = a.toFixed(2);
+  document.getElementById('bLabel').textContent = b.toFixed(2);
+  Plotly.react('plot', makeTraces(a), layout);
+});
+</script>
