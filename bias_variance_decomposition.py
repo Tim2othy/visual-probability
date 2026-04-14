@@ -51,12 +51,6 @@ def plot(n=100, k=5):
     ax1.set_ylabel("y")
     ax1.legend()
 
-    ax2.axhline(0, color="black", linewidth=0.8, linestyle="--")
-    ax2.plot(x_line, err_quad, color="blue", label=f"Quad error (MSE={mse_quad:.3f})")
-    ax2.plot(x_line, err_knn, color="green", label=f"KNN error (MSE={mse_knn:.3f})")
-    ax2.set_xlabel("x")
-    ax2.set_ylabel("Error vs true f(x)")
-    ax2.legend()
 
     plt.tight_layout()
     plt.show()
