@@ -42,7 +42,7 @@ def plot(n=100, k=5):
     mse_quad = np.mean(err_quad ** 2)
     mse_knn = np.mean(err_knn ** 2)
 
-    _, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 8), sharex=True)
+    _, ax1 = plt.subplots(1, 1, figsize=(8, 8), sharex=True)
 
     ax1.scatter(xs, ys, alpha=0.5, s=20, label="Samples")
     ax1.plot(x_line, y_true, color="black", linewidth=2, label="True f(x)")
