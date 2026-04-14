@@ -39,18 +39,21 @@ def plot(n=100, k=5):
     err_quad = y_quad - y_true
     err_knn = y_knn - y_true
 
+    mse_quad = np.mean(err_quad ** 2)
+    mse_knn = np.mean(err_knn ** 2)
+
     _, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 8), sharex=True)
 
     ax1.scatter(xs, ys, alpha=0.5, s=20, label="Samples")
     ax1.plot(x_line, y_true, color="black", linewidth=2, label="True f(x)")
-    ax1.plot(x_line, y_quad, color="blue", label="Quadratic regression")
-    ax1.plot(x_line, y_knn, color="green", label=f"KNN (k={k})")
+    ax1.plot(x_line, y_quad, color="blue", label=f"Quadratic regression (MSE={mse_quad:.3f})")
+    ax1.plot(x_line, y_knn, color="green", label=f"KNN k={k} (MSE={mse_knn:.3f})")
     ax1.set_ylabel("y")
     ax1.legend()
 
     ax2.axhline(0, color="black", linewidth=0.8, linestyle="--")
-    ax2.plot(x_line, err_quad, color="blue", label="Quad error")
-    ax2.plot(x_line, err_knn, color="green", label=f"KNN error (k={k})")
+    ax2.plot(x_line, err_quad, color="blue", label=f"Quad error (MSE={mse_quad:.3f})")
+    ax2.plot(x_line, err_knn, color="green", label=f"KNN error (MSE={mse_knn:.3f})")
     ax2.set_xlabel("x")
     ax2.set_ylabel("Error vs true f(x)")
     ax2.legend()
