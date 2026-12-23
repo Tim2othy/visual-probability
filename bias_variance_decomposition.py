@@ -57,5 +57,66 @@ def plot(n=100, k=5):
 
 
 
-plot()
-num_samples = 100
+def decomposition(B=200, n=100, k=5):
+    # Irreducible noise variance: Var[Uniform(-5, 5)]
+    noise = (10 ** 2) / 12
+
+    x_line = np.linspace(0.1, 10, 300)
+    y_true = np.array([f(x) for x in x_line])
+
+    # Collect predictions from B independent datasets → shape (B, 300)
+    preds_quad = np.zeros((B, len(x_line)))
+    preds_knn  = np.zeros((B, len(x_line)))
+
+    xs, ys = np.array([]), np.array([])
+    for b in range(B):
+        xs = np.array([random.uniform(0.1, 10) for _ in range(n)])
+        ys = np.array([get_y(x) for x in xs])
+
+        coeffs = np.polyfit(xs, ys, 2)
+        preds_quad[b] = np.polyval(coeffs, x_line)
+        preds_knn[b]  = np.array([knn_predict(xs, ys, x, k=k) for x in x_line])
+
+    stats = {}
+    for name, preds in [("Quadratic", preds_quad), ("KNN", preds_knn)]:
+        mean_pred = preds.mean(axis=0)
+        bias_sq   = (mean_pred - y_true) ** 2
+        variance  = preds.var(axis=0)
+        stats[name] = {
+            "bias_sq":  bias_sq.mean(),
+            "variance": variance.mean(),
+            "mse":      ((preds - y_true) ** 2).mean(),
+        }
+
+    _, ax1 = plt.subplots(1, 1, figsize=(9, 6))
+
+    # Use the last dataset for the scatter visual
+    ax1.scatter(xs, ys, alpha=0.5, s=20, label="Samples (one dataset)")
+    ax1.plot(x_line, y_true, color="black", linewidth=2, label="True f(x)")
+    ax1.plot(x_line, preds_quad[-1], color="blue",  label="Quadratic regression")
+    ax1.plot(x_line, preds_knn[-1],  color="green", label=f"KNN (k={k})")
+    ax1.set_ylabel("y")
+    ax1.legend(loc="upper right")
+
+    for i, (name, color) in enumerate([("Quadratic", "blue"), ("KNN", "green")]):
+        s = stats[name]
+        text = (
+            f"{name}\n"
+            f"Bias²     = {s['bias_sq']:.4f}\n"
+            f"Variance = {s['variance']:.4f}\n"
+            f"Sum        = {s['bias_sq'] + s['variance']:.4f}\n"
+            f"MSE        = {s['mse']:.4f}\n"
+            f"Noise σ²  = {noise:.4f}"
+        )
+        ax1.text(
+            0.02, 0.97 - i * 0.32, text,
+            transform=ax1.transAxes, verticalalignment="top",
+            fontsize=8, family="monospace",
+            bbox=dict(boxstyle="round", facecolor=color, alpha=0.15),
+        )
+
+    plt.tight_layout()
+    plt.show()
+
+
+decomposition()
